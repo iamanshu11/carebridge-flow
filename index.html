@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareBridge System Flow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c1220;
+    --card: #141e30;
+    --card-border: rgba(255,255,255,0.06);
+    --tier1: #ff4d6a;
+    --tier2: #ff9f43;
+    --tier3: #ffd93d;
+    --nhs-blue: #005eb8;
+    --accent: #38bdf8;
+    --green: #22d3a7;
+    --purple: #a78bfa;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --glow: 0 0 30px rgba(56,189,248,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 60px;
+    animation: fadeDown 0.8s ease-out;
+  }
+
+  .header .badge {
+    display: inline-block;
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.25);
+    color: var(--accent);
+    padding: 6px 18px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.15;
+  }
+
+  .header p {
+    color: var(--text-muted);
+    font-size: 16px;
+    margin-top: 12px;
+  }
+
+  /* SECTION TITLES */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 56px 0 28px;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .section-title .num {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  .section-title h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .section-title .line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--card-border), transparent);
+  }
+
+  /* HIGH LEVEL ARCH */
+  .arch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    animation: fadeUp 0.7s ease-out 0.2s both;
+  }
+
+  .arch-node {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px 32px;
+    text-align: center;
+    position: relative;
+    transition: transform 0.3s, box-shadow 0.3s;
+    max-width: 320px;
+    width: 100%;
+  }
+
+  .arch-node:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--glow);
+  }
+
+  .arch-node.nhs {
+    border-color: rgba(0,94,184,0.4);
+    background: linear-gradient(135deg, rgba(0,94,184,0.12), var(--card));
+  }
+
+  .arch-node.core {
+    border-color: rgba(56,189,248,0.3);
+    background: linear-gradient(135deg, rgba(56,189,248,0.1), var(--card));
+    box-shadow: 0 0 40px rgba(56,189,248,0.08);
+  }
+
+  .arch-node .icon { font-size: 24px; margin-bottom: 6px; }
+  .arch-node .label { font-weight: 700; font-size: 16px; }
+  .arch-node .sub { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .connector-v {
+    width: 2px;
+    height: 36px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    position: relative;
+  }
+
+  .connector-v::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--accent);
+  }
+
+  .connector-label {
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 0;
+  }
+
+  /* Portal row */
+  .portal-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 6px;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  .portal-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .portal-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--glow);
+  }
+
+  .portal-card .p-icon {
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+
+  .portal-card.hospital .p-icon { background: rgba(255,77,106,0.15); }
+  .portal-card.pharmacy .p-icon { background: rgba(34,211,167,0.15); }
+  .portal-card.doctor .p-icon { background: rgba(167,139,250,0.15); }
+
+  .portal-card .p-label { font-weight: 700; font-size: 14px; }
+  .portal-card .p-sub { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+
+  /* Branch connector */
+  .branch-connector {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    max-width: 720px;
+    height: 36px;
+    position: relative;
+  }
+
+  .branch-connector::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: 16px;
+    background: var(--accent);
+  }
+
+  .branch-connector::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: calc(16.66%);
+    right: calc(16.66%);
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .branch-dots {
+    position: absolute;
+    top: 16px;
+    left: calc(16.66%);
+    right: calc(16.66%);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .branch-dots span {
+    width: 2px;
+    height: 20px;
+    background: var(--accent);
+    position: relative;
+  }
+
+  .branch-dots span::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid var(--accent);
+  }
+
+  /* SCENARIO FLOWS */
+  .scenarios {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 24px;
+    margin-top: 8px;
+  }
+
+  .scenario {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s ease-out both;
+  }
+
+  .scenario::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .scenario.hospital::before { background: linear-gradient(90deg, var(--tier1), var(--tier2)); }
+  .scenario.pharmacy::before { background: linear-gradient(90deg, var(--green), var(--accent)); }
+  .scenario.doctor::before { background: linear-gradient(90deg, var(--purple), var(--accent)); }
+
+  .scenario .sc-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .scenario .sc-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .scenario.hospital .sc-icon { background: rgba(255,77,106,0.15); color: var(--tier1); }
+  .scenario.pharmacy .sc-icon { background: rgba(34,211,167,0.15); color: var(--green); }
+  .scenario.doctor .sc-icon { background: rgba(167,139,250,0.15); color: var(--purple); }
+
+  .scenario .sc-title { font-weight: 700; font-size: 16px; }
+  .scenario .sc-sub { color: var(--text-muted); font-size: 12px; }
+
+  /* Flow steps */
+  .flow-steps { display: flex; flex-direction: column; gap: 0; }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    position: relative;
+  }
+
+  .step-track {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    width: 28px;
+  }
+
+  .step-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+    z-index: 1;
+    flex-shrink: 0;
+  }
+
+  .step-line {
+    width: 2px;
+    flex: 1;
+    min-height: 20px;
+    background: rgba(56,189,248,0.2);
+  }
+
+  .step:last-child .step-line { display: none; }
+
+  .step-content {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    flex: 1;
+    transition: background 0.2s;
+  }
+
+  .step-content:hover {
+    background: rgba(255,255,255,0.06);
+  }
+
+  .step-content.critical {
+    border-color: rgba(255,77,106,0.3);
+    background: rgba(255,77,106,0.06);
+  }
+
+  .step-content.success {
+    border-color: rgba(34,211,167,0.3);
+    background: rgba(34,211,167,0.06);
+  }
+
+  .step-content.alert {
+    border-color: rgba(255,159,67,0.3);
+    background: rgba(255,159,67,0.06);
+  }
+
+  .step-content .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-right: 6px;
+    text-transform: uppercase;
+  }
+
+  .tag.t1 { background: rgba(255,77,106,0.2); color: var(--tier1); }
+  .tag.t2 { background: rgba(255,159,67,0.2); color: var(--tier2); }
+  .tag.t3 { background: rgba(255,217,61,0.2); color: var(--tier3); }
+  .tag.api { background: rgba(0,94,184,0.2); color: #60a5fa; }
+  .tag.alert { background: rgba(255,77,106,0.2); color: var(--tier1); }
+
+  /* Decision branch inside pharmacy */
+  .decision-box {
+    margin: 8px 0 8px 42px;
+    border: 1px dashed rgba(56,189,248,0.25);
+    border-radius: 10px;
+    padding: 12px 16px;
+    background: rgba(56,189,248,0.04);
+  }
+
+  .decision-box .d-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .decision-box .d-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin: 4px 0;
+  }
+
+  .d-row .yes {
+    background: rgba(255,77,106,0.15);
+    color: var(--tier1);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .d-row .no {
+    background: rgba(34,211,167,0.15);
+    color: var(--green);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* TIER LEGEND */
+  .tier-legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 12px 0 0 42px;
+  }
+
+  .tier-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .tier-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+  }
+
+  /* END TO END */
+  .e2e {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin-top: 8px;
+    animation: fadeUp 0.6s ease-out 0.3s both;
+  }
+
+  .e2e-node {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 16px 28px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 14px;
+    max-width: 340px;
+    width: 100%;
+    transition: transform 0.3s;
+  }
+
+  .e2e-node:hover { transform: scale(1.03); }
+
+  .e2e-node.highlight {
+    border-color: rgba(34,211,167,0.4);
+    background: linear-gradient(135deg, rgba(34,211,167,0.1), var(--card));
+    box-shadow: 0 0 30px rgba(34,211,167,0.08);
+  }
+
+  .e2e-arrow {
+    width: 2px;
+    height: 24px;
+    background: linear-gradient(to bottom, rgba(56,189,248,0.4), rgba(56,189,248,0.15));
+    position: relative;
+  }
+
+  .e2e-arrow::after {
+    content: '';
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid rgba(56,189,248,0.4);
+  }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 720px) {
+    .portal-row { grid-template-columns: 1fr; max-width: 320px; }
+    .branch-connector { display: none; }
+    .scenarios { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="badge">System Architecture</div>
+    <h1>CareBridge Flow</h1>
+    <p>Real-time clinical event processing & alerting for the NHS</p>
+  </div>
+
+  <!-- SECTION 1: HIGH LEVEL ARCH -->
+  <div class="section-title" style="animation-delay:0.1s">
+    <div class="num" style="background:rgba(0,94,184,0.2); color:#60a5fa;">1</div>
+    <h2>High-Level System Architecture</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="arch">
+    <div class="arch-node nhs">
+      <div class="icon">🏥</div>
+      <div class="label">NHS Spine</div>
+      <div class="sub">Patient Data &amp; Existing Profiles</div>
+    </div>
+
+    <div class="connector-v"></div>
+    <div class="connector-label">Secure API</div>
+    <div class="connector-v"></div>
+
+    <div class="arch-node core">
+      <div class="icon">☁️</div>
+      <div class="label">CareBridge Core</div>
+      <div class="sub">Secure Cloud Platform</div>
+    </div>
+
+    <div class="branch-connector" style="position:relative; height:40px; max-width:720px; width:100%;">
+      <div style="position:absolute;top:0;left:50%;width:2px;height:16px;background:var(--accent);transform:translateX(-50%);"></div>
+      <div style="position:absolute;top:16px;left:16.66%;right:16.66%;height:2px;background:var(--accent);"></div>
+      <div class="branch-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="portal-row">
+      <div class="portal-card hospital">
+        <div class="p-icon">🏨</div>
+        <div class="p-label">Hospital Portal</div>
+        <div class="p-sub">Upload Events</div>
+      </div>
+      <div class="portal-card pharmacy">
+        <div class="p-icon">💊</div>
+        <div class="p-label">Pharmacy Portal</div>
+        <div class="p-sub">Upload Drugs</div>
+      </div>
+      <div class="portal-card doctor">
+        <div class="p-icon">🩺</div>
+        <div class="p-label">Doctor Portal</div>
+        <div class="p-sub">View Alerts</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: SCENARIO FLOWS -->
+  <div class="section-title" style="animation-delay:0.2s">
+    <div class="num" style="background:rgba(56,189,248,0.15); color:var(--accent);">2</div>
+    <h2>Real-Time Event Flows</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="scenarios">
+
+    <!-- Hospital flow -->
+    <div class="scenario hospital" style="animation-delay:0.25s">
+      <div class="sc-header">
+        <div class="sc-icon">🏨</div>
+        <div>
+          <div class="sc-title">Hospital — Birth Upload</div>
+          <div class="sc-sub">Critical event ingestion</div>
+        </div>
+      </div>
+      <div class="flow-steps">
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Hospital staff <strong>logs in</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Enter <strong>NHS Number</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content"><span class="tag api">API</span> Validate via <strong>NHS Spine</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Upload <strong>Birth Event</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content critical"><span class="tag t1">Tier 1</span> Tier Engine classifies as <strong>Critical</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Save to <strong>Database</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content alert"><span class="tag alert">⚡</span> Trigger <strong>Real-Time Alert</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div></div><div class="step-content success">Doctor Dashboard <strong>Instantly Updated</strong></div></div>
+      </div>
+    </div>
+
+    <!-- Pharmacy flow -->
+    <div class="scenario pharmacy" style="animation-delay:0.35s">
+      <div class="sc-header">
+        <div class="sc-icon">💊</div>
+        <div>
+          <div class="sc-title">Pharmacist — Antibiotic Upload</div>
+          <div class="sc-sub">Conflict detection flow</div>
+        </div>
+      </div>
+      <div class="flow-steps">
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Pharmacist <strong>logs in</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Search <strong>NHS Number</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Upload <strong>Antibiotic Prescription</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content critical"><span class="tag t1">Tier 1</span> Tier Engine marks as <strong>Critical</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div></div><div class="step-content"><strong>Conflict Check Engine</strong> evaluates prescription history</div></div>
+      </div>
+
+      <div class="decision-box">
+        <div class="d-title">⟁ Similar antibiotic already prescribed?</div>
+        <div class="d-row"><span class="yes">YES</span> Trigger <strong>Red Alert</strong> — possible duplicate</div>
+        <div class="d-row"><span class="no">NO</span> Save event normally</div>
+      </div>
+
+      <div class="flow-steps" style="margin-top:8px;">
+        <div class="step"><div class="step-track"><div class="step-dot"></div></div><div class="step-content success">Doctor sees <strong>Instant Warning</strong></div></div>
+      </div>
+    </div>
+
+    <!-- Doctor flow -->
+    <div class="scenario doctor" style="animation-delay:0.45s">
+      <div class="sc-header">
+        <div class="sc-icon">🩺</div>
+        <div>
+          <div class="sc-title">Doctor — Patient View</div>
+          <div class="sc-sub">Clinical decision support</div>
+        </div>
+      </div>
+      <div class="flow-steps">
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Doctor <strong>logs in</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Search <strong>NHS Number</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content"><span class="tag api">API</span> Fetch patient data from <strong>NHS Spine</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content">Fetch <strong>CareBridge Events</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div>
+          <div class="step-content">
+            <strong>Display tiered events:</strong>
+            <div class="tier-legend" style="margin:8px 0 0 0;">
+              <div class="tier-item"><div class="tier-dot" style="background:var(--tier1);"></div> Tier 1 · Critical</div>
+              <div class="tier-item"><div class="tier-dot" style="background:var(--tier2);"></div> Tier 2 · Important</div>
+              <div class="tier-item"><div class="tier-dot" style="background:var(--tier3);"></div> Tier 3 · Info</div>
+            </div>
+          </div>
+        </div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div><div class="step-line"></div></div><div class="step-content success">Doctor makes <strong>Informed Clinical Decision</strong></div></div>
+        <div class="step"><div class="step-track"><div class="step-dot"></div></div><div class="step-content">System logs action — <strong>Audit Trail</strong></div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECTION 3: END TO END -->
+  <div class="section-title" style="animation-delay:0.5s">
+    <div class="num" style="background:rgba(34,211,167,0.15); color:var(--green);">3</div>
+    <h2>Complete End-to-End Summary</h2>
+    <div class="line"></div>
+  </div>
+
+  <div class="e2e">
+    <div class="e2e-node">🏨 💊 Hospital / Pharmacy Uploads Event</div>
+    <div class="e2e-arrow"></div>
+    <div class="e2e-node">☁️ CareBridge Core System</div>
+    <div class="e2e-arrow"></div>
+    <div class="e2e-node">⚙️ Tier &amp; Conflict Processing</div>
+    <div class="e2e-arrow"></div>
+    <div class="e2e-node">🗄️ Secure Database Storage</div>
+    <div class="e2e-arrow"></div>
+    <div class="e2e-node">⚡ Real-Time Alert Trigger</div>
+    <div class="e2e-arrow"></div>
+    <div class="e2e-node">📊 Doctor Dashboard Updates</div>
+    <div class="e2e-arrow"></div>
+    <div class="e2e-node highlight">✅ Prevent Clinical Error</div>
+  </div>
+
+</div>
+
+</body>
+</html>
